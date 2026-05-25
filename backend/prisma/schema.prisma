@@ -1,0 +1,63 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Formation {
+  id            String   @id @default(cuid())
+  name          String
+  schoolName    String
+  city          String
+  exitLevel     String   // Bac+2, Bac+3, Bac+5
+  domain        String   // comma separated tags
+  mode          String   // Temps plein, Alternance, Les deux
+  duration      String   // 1 an, 2 ans, etc.
+  prerequisites String
+  tuitionFee    String
+  careerOptions String
+  url           String
+  isGroup       Boolean  @default(false)
+  createdAt     DateTime @default(now())
+}
+
+model Lead {
+  id                    String   @id @default(cuid())
+  firstName             String
+  lastName              String
+  email                 String   // stored encrypted
+  phone                 String   // stored encrypted
+  consent               Boolean  @default(false)
+  status                String   @default("NEW") // NEW, OTP_SENT, VALIDATED, ABANDONED, TRANSMITTED
+  source                String?
+  profileSummary        String?
+  recommendedFormations String?  // JSON string
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  otps                  OTP[]
+}
+
+model OTP {
+  id        String   @id @default(cuid())
+  phone     String   // stored encrypted
+  code      String
+  leadId    String
+  lead      Lead     @relation(fields: [leadId], references: [id])
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Conversation {
+  id        String   @id @default(cuid())
+  sessionId String
+  history   String   // JSON string of messages
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

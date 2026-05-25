@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test choisirmesétudes.com</title>
+    <style>
+        body { font-family: sans-serif; max-width: 600px; margin: 2rem auto; }
+        .chat-box { border: 1px solid #ccc; padding: 1rem; height: 300px; overflow-y: auto; background: #f9f9f9; }
+        .msg { margin-bottom: 10px; }
+        .msg.user { text-align: right; color: blue; }
+        .msg.ai { text-align: left; color: green; }
+        input[type="text"] { width: 80%; padding: 0.5rem; }
+        button { padding: 0.5rem 1rem; }
+        pre { background: #eee; padding: 1rem; }
+    </style>
+</head>
+<body>
+
+    <h1>Test Moteur IA</h1>
+    <div class="chat-box" id="chat"></div>
+    <div style="margin-top: 10px;">
+        <input type="text" id="userInput" placeholder="Tape ta réponse...">
+        <button onclick="sendMessage()">Envoyer</button>
+    </div>
+
+    <h2>Résultats Matching</h2>
+    <div id="results">
+        <pre id="jsonResult">Les résultats apparaîtront ici à la fin du questionnaire.</pre>
+    </div>
+
+    <script>
+        let messages = [];
+
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            const text = input.value;
+            if (!text) return;
+
+            addMessage('user', text);
+            input.value = '';
+            messages.push({ role: 'user', content: text });
+
+            const res = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ messages })
+            });
+            const data = await res.json();
+            
+            addMessage('ai', data.message);
+            messages.push({ role: 'assistant', content: data.message });
+
+            if (data.finished) {
+                document.getElementById('jsonResult').innerText = "Profil généré : " + JSON.stringify(data.profile, null, 2);
+                
+                // Call matching
+                const matchRes = await fetch('/api/match', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ profile: data.profile })
+                });
+                const matchData = await matchRes.json();
+                document.getElementById('jsonResult').innerText += "\n\nFormations recommandées : \n" + JSON.stringify(matchData.formations, null, 2);
+            }
+        }
+
+        function addMessage(role, text) {
+            const chat = document.getElementById('chat');
+            const div = document.createElement('div');
+            div.className = 'msg ' + role;
+            div.innerText = (role === 'user' ? 'Vous: ' : 'IA: ') + text;
+            chat.appendChild(div);
+            chat.scrollTop = chat.scrollHeight;
+        }
+        
+        // Initial AI message
+        addMessage('ai', 'Pose la première question en disant "Bonjour" par exemple.');
+    </script>
+
+</body>
+</html>
